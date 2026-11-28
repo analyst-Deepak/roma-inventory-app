@@ -191,23 +191,38 @@ function AddVendor({ onComplete }: { onComplete: () => void }) {
 }
 
 const productSchema = z.object({
-    productName: z.string().min(1, 'Product Name is required'),
-    hsnNumber: z.string().min(1, 'HSN Number is required'),
+    groupHead: z.string().min(1, 'Group Head is required'),
+    itemName: z.string().min(1, 'Item Name is required'),
+    uom: z.string().min(1, 'UOM is required'),
+    maxLevel: z.string().optional(),
+    opening: z.string().optional(),
 });
 
 function AddProduct({ onComplete }: { onComplete: () => void }) {
     const [open, setOpen] = useState(false);
+    const { masterSheet } = useSheets();
+    const groupHeadOptions = Object.keys(masterSheet?.groupHeads || {});
     const form = useForm<z.infer<typeof productSchema>>({
         resolver: zodResolver(productSchema),
         defaultValues: {
-            productName: '',
-            hsnNumber: '',
+            groupHead: '',
+            itemName: '',
+            uom: '',
+            maxLevel: '0',
+            opening: '',
         },
     });
 
     async function onSubmit(values: z.infer<typeof productSchema>) {
         try {
-            await postToMasterSheet([values], 'PRODUCT');
+            const payload = {
+                groupHead: values.groupHead.trim(),
+                itemName: values.itemName.trim(),
+                uom: values.uom.trim(),
+                maxLevel: values.maxLevel !== undefined && values.maxLevel.trim() !== '' ? Number(values.maxLevel) : 0,
+                opening: values.opening !== undefined && values.opening.trim() !== '' ? Number(values.opening) : '',
+            };
+            await postToSheet([payload], 'insert', 'OVER ALL MST OF PRODUCT');
             toast.success('Product added successfully');
             setOpen(false);
             form.reset();
@@ -234,12 +249,34 @@ function AddProduct({ onComplete }: { onComplete: () => void }) {
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                         <FormField
                             control={form.control}
-                            name="productName"
+                            name="groupHead"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Add Product Name *</FormLabel>
+                                    <FormLabel>Group Head *</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Enter product name" {...field} />
+                                        <Input
+                                            list="add-product-group-heads"
+                                            placeholder="Enter or select group head"
+                                            {...field}
+                                        />
+                                    </FormControl>
+                                    <datalist id="add-product-group-heads">
+                                        {groupHeadOptions.map((gh) => (
+                                            <option key={gh} value={gh} />
+                                        ))}
+                                    </datalist>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="itemName"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Item Name *</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Enter item name" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -247,17 +284,45 @@ function AddProduct({ onComplete }: { onComplete: () => void }) {
                         />
                         <FormField
                             control={form.control}
-                            name="hsnNumber"
+                            name="uom"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>HSN Number *</FormLabel>
+                                    <FormLabel>UOM *</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Enter HSN number" {...field} />
+                                        <Input placeholder="e.g. PCS, KG, LTR" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
+                        <div className="grid grid-cols-2 gap-3">
+                            <FormField
+                                control={form.control}
+                                name="maxLevel"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Max Level</FormLabel>
+                                        <FormControl>
+                                            <Input type="number" min={0} placeholder="0" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="opening"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Opening</FormLabel>
+                                        <FormControl>
+                                            <Input type="number" min={0} placeholder="Enter opening" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                         <DialogFooter>
                             <Button type="submit" disabled={form.formState.isSubmitting}>
                                 {form.formState.isSubmitting && (

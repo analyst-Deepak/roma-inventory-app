@@ -1,4 +1,4 @@
-export type Sheet = 'INDENT' | 'RECEIVED' | 'MASTER' | 'USER' | 'PO MASTER' | "INVENTORY" | "VENDOR" | "PRODUCT" | "PURCHASE" | "INICIATE" | "Vender Master" | "Whatsapp Log";
+export type Sheet = 'INDENT' | 'RECEIVED' | 'MASTER' | 'USER' | 'PO MASTER' | "INVENTORY" | "VENDOR" | "PRODUCT" | "PURCHASE" | "INICIATE" | "Vender Master" | "Whatsapp Log" | "OVER ALL MST OF PRODUCT";
 
 export type VenderMasterSheet = {
     vendorName: string;
